@@ -1,0 +1,10 @@
+.env
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+*.docx
+~$*
+
+# Video scripts and slides
+YoutubeVideo/

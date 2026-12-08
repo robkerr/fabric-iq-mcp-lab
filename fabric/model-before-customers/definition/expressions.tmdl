@@ -1,0 +1,3 @@
+expression Episode1OneLake = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/2b93fe54-33b7-4b04-ae76-6c908ab9ed92/8dae9a69-c960-4764-86a0-8705fc870e7f", [HierarchicalNavigation = true])
+	lineageTag: bbb3b0e6-1a3e-47ba-9399-b07146efa68f
+

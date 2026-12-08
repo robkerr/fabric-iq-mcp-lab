@@ -1,0 +1,28 @@
+/// Northwind Outfitters sales territories. Region is assigned at line posting.
+table Region
+	lineageTag: 266490ab-bafd-47ee-a9ed-e9a306275b9b
+
+	/// Technical region relationship key.
+	column 'Region Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: a9e99be7-87f2-46ed-a85b-3f5d39713add
+		summarizeBy: none
+		sourceColumn: region_key
+
+	/// Sales territory: Central, East, South, or West. Use this for by-region questions.
+	column 'Sales Region'
+		dataType: string
+		lineageTag: c1d253bb-4e77-4ce8-bfa4-c2de4766da23
+		summarizeBy: none
+		sourceColumn: sales_region
+
+	partition Region = entity
+		mode: directLake
+		source
+			entityName: dim_region
+			schemaName: dbo
+			expressionSource: Episode1OneLake
+

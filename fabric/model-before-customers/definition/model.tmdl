@@ -1,0 +1,20 @@
+/// Northwind Outfitters retail performance, USD, through 2026-10-31. Use Gross Margin %, not Gross Profit, for a margin rate; use Sales Region for geography. The last completed calendar quarter for this fixed demo snapshot is 2026 Q3.
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DirectLakeOnOneLakeInWeb","WebModelingEdit","CopilotTooling"]
+
+ref table Date
+ref table Region
+ref table Product
+ref table Channel
+ref table Sales
+
+ref role 'All Regions'
+ref role 'West Region'
+
+ref cultureInfo en-US
+

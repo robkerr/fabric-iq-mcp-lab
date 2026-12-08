@@ -1,0 +1,35 @@
+/// Synthetic outdoor retail products and their categories.
+table Product
+	lineageTag: 839b5506-6164-4b55-948b-27b2c06c3f12
+
+	/// Technical product relationship key.
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: 7c374131-54b1-4092-a89b-368181ef7ee1
+		summarizeBy: none
+		sourceColumn: product_key
+
+	/// Name of the retail product.
+	column 'Product Name'
+		dataType: string
+		lineageTag: 25adcdda-c113-43e7-9a6f-b9ba45b1fc03
+		summarizeBy: none
+		sourceColumn: product_name
+
+	/// Product family for category-level analysis.
+	column 'Product Category'
+		dataType: string
+		lineageTag: 4b067161-8cbd-43cc-b43c-f48475968495
+		summarizeBy: none
+		sourceColumn: category
+
+	partition Product = entity
+		mode: directLake
+		source
+			entityName: dim_product
+			schemaName: dbo
+			expressionSource: Episode1OneLake
+

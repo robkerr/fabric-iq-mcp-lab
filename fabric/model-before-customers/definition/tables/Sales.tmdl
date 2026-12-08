@@ -1,0 +1,143 @@
+/// One posted sales or return line per row, USD. Returns reverse revenue, cost and units.
+table Sales
+	lineageTag: a47682a1-d1c1-48a2-aab9-cd2f644dd184
+
+	/// Revenue in USD after discounts and returns, excluding tax and shipping. Use for sales or revenue questions.
+	measure 'Net Sales' = SUM('Sales'[Net Sales Amount])
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Financials
+		lineageTag: 19fc6f01-a132-4d0a-9938-c6440a9e5716
+
+	/// Product cost (COGS) in USD, net of returns. Excludes operating expenses.
+	measure 'Cost of Goods Sold' = SUM('Sales'[Cost Amount])
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Financials
+		lineageTag: 515706b7-05f4-40bd-981c-e184a6aff8df
+
+	/// Gross margin dollars or gross profit in USD: Net Sales minus Cost of Goods Sold.
+	measure 'Gross Profit' = [Net Sales] - [Cost of Goods Sold]
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Financials
+		lineageTag: 556c9c94-360b-481d-817a-a7c20a8544fc
+
+	/// Gross margin rate: total Gross Profit divided by total Net Sales in the current filter context. Use this for unqualified 'gross margin'; use Gross Profit for margin dollars. Never average row or regional percentages.
+	measure 'Gross Margin %' = DIVIDE([Gross Profit], [Net Sales])
+		formatString: 0.00%;(0.00%);0.00%
+		displayFolder: Financials
+		lineageTag: 23bd2b94-fb47-4564-b868-b1573943a9df
+
+	/// Net unit volume, subtracting returned units.
+	measure 'Units Sold' = SUM('Sales'[Quantity])
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: 425232c6-24e0-49cc-b867-1cf99a548f9d
+
+	/// Net Sales from January 1 through the last date in the selected calendar period. Blank for periods with no sales.
+	measure 'Net Sales YTD' = IF(NOT ISBLANK([Net Sales]), TOTALYTD([Net Sales], 'Date'[Sales Date]))
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Time Intelligence
+		lineageTag: 31ee5d9d-085a-40bd-8c3c-673943d799fc
+
+	/// Net Sales for the matching period one calendar year earlier.
+	measure 'Net Sales Prior Year' = CALCULATE([Net Sales], SAMEPERIODLASTYEAR('Date'[Sales Date]))
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Time Intelligence
+		lineageTag: 432b1343-7dbe-4c06-b711-642b51950f08
+
+	/// Year-over-year Net Sales growth versus the same calendar period last year; blank without current sales or a nonzero baseline.
+	measure 'Net Sales YoY %' = IF(NOT ISBLANK([Net Sales]), DIVIDE([Net Sales] - [Net Sales Prior Year], [Net Sales Prior Year]))
+		formatString: 0.00%;(0.00%);0.00%
+		displayFolder: Time Intelligence
+		lineageTag: fafda1dc-7746-4663-acc3-7c65cc7af810
+
+	/// Net Sales for the corresponding date context shifted back one month. Use at calendar-month grain for monthly analysis.
+	measure 'Net Sales Prior Month' = CALCULATE([Net Sales], DATEADD('Date'[Sales Date], -1, MONTH))
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Time Intelligence
+		lineageTag: 844a63f2-b210-4593-8eef-3ffbbd92f351
+
+	/// Sequential month-over-month Net Sales growth versus the immediately previous month. Blank without current sales or a nonzero baseline.
+	measure 'Net Sales MoM %' = IF(NOT ISBLANK([Net Sales]), DIVIDE([Net Sales] - [Net Sales Prior Month], [Net Sales Prior Month]))
+		formatString: 0.00%;(0.00%);0.00%
+		displayFolder: Time Intelligence
+		lineageTag: 86d6326a-3048-4bfe-9cde-8bbe35115e66
+
+	/// Year-over-year change in gross margin in percentage points, not percent growth.
+	measure 'Gross Margin YoY Change (pp)' = VAR PriorMargin = CALCULATE([Gross Margin %], SAMEPERIODLASTYEAR('Date'[Sales Date])) RETURN IF(NOT ISBLANK([Gross Margin %]) && NOT ISBLANK(PriorMargin), ([Gross Margin %] - PriorMargin) * 100)
+		formatString: 0.00" pp";-0.00" pp";0.00" pp"
+		displayFolder: Time Intelligence
+		lineageTag: f8270736-4be1-491b-89e2-ae48a7ff47ee
+
+	/// Use for 'what was gross margin by region last quarter?' Group by Region[Sales Region]. Uses the last completed calendar quarter before the published snapshot (2026-10-31): July through September 2026. Replaces date filters; keeps region, product, channel and security filters. For an explicit quarter, use Gross Margin % instead.
+	measure 'Gross Margin % Last Quarter' = VAR Snapshot = DATE(2026, 10, 31) VAR QuarterStart = DATE(YEAR(Snapshot), 1 + 3 * INT((MONTH(Snapshot) - 1) / 3), 1) RETURN CALCULATE([Gross Margin %], REMOVEFILTERS('Date'), 'Date'[Sales Date] >= EDATE(QuarterStart, -3), 'Date'[Sales Date] < QuarterStart)
+		formatString: 0.00%;(0.00%);0.00%
+		displayFolder: Time Intelligence
+		lineageTag: ff008c57-2c73-4a76-a598-8523f7600f4b
+
+	/// Technical date relationship column.
+	column 'Posting Date Key'
+		dataType: dateTime
+		isHidden
+		lineageTag: 0c2a096a-8ed3-4ec2-9390-5f3406ebdc56
+		summarizeBy: none
+		sourceColumn: sales_date
+
+	/// Technical region relationship key.
+	column 'Region Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dcc32031-4c37-4cfb-997d-6af795a30103
+		summarizeBy: none
+		sourceColumn: region_key
+
+	/// Technical product relationship key.
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cb1bbea6-5691-469d-99df-66f27bf96355
+		summarizeBy: none
+		sourceColumn: product_key
+
+	/// Technical channel relationship key.
+	column 'Channel Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 42280265-4b5c-434e-b4d2-0fb40f1d075f
+		summarizeBy: none
+		sourceColumn: channel_key
+
+	/// Line value after discounts and returns, before tax and shipping.
+	column 'Net Sales Amount'
+		dataType: decimal
+		isHidden
+		lineageTag: ca0fa9bd-0015-4750-a0fc-6b863ef65214
+		summarizeBy: none
+		sourceColumn: net_sales
+
+	/// Posted product cost. Reverses for returns.
+	column 'Cost Amount'
+		dataType: decimal
+		isHidden
+		lineageTag: 4df96b76-de1f-4edd-89fd-6e3a4fbb522d
+		summarizeBy: none
+		sourceColumn: cogs
+
+	/// Signed units; returns are negative.
+	column Quantity
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e93e89a8-401a-4ba7-91cf-75907f135416
+		summarizeBy: none
+		sourceColumn: units
+
+	partition Sales = entity
+		mode: directLake
+		source
+			entityName: fact_sales
+			schemaName: dbo
+			expressionSource: Episode1OneLake
+

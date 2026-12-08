@@ -1,0 +1,9 @@
+agent-framework-core==1.26.0
+agent-framework-openai==1.18.2
+mcp==2.3.0
+httpx2==2.18.0
+fastapi==0.165.2
+uvicorn==0.55.0
+msal==1.39.0
+pydantic-settings==2.16.4
+tenacity==9.2.1  # needed by agent-framework's MCP client, not declared by it

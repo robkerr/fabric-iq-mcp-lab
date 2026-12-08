@@ -1,0 +1,54 @@
+/// Continuous Gregorian calendar. Use Sales Date to filter posting dates.
+table Date
+	lineageTag: 0c31653a-74a5-4b97-8541-84eaf68fd184
+	dataCategory: Time
+
+	/// Posting date; calendar, not fiscal.
+	column 'Sales Date'
+		dataType: dateTime
+		isKey
+		formatString: yyyy-MM-dd
+		lineageTag: 1591ab52-204a-46a3-8be9-06c117d6d985
+		dataCategory: PaddedDateTableDates
+		summarizeBy: none
+		sourceColumn: sales_date
+
+	/// Four-digit calendar year.
+	column 'Calendar Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: 8b77b27e-76c8-4f4a-9685-8c8a9a980ede
+		summarizeBy: none
+		sourceColumn: calendar_year
+
+	/// Year and calendar quarter, e.g. 2026 Q3.
+	column 'Calendar Quarter'
+		dataType: string
+		lineageTag: 3a316a8f-2843-41ad-8ad8-7ad99de66af8
+		summarizeBy: none
+		sourceColumn: calendar_quarter
+
+	/// Calendar year and month, e.g. October 2026.
+	column 'Calendar Month'
+		dataType: string
+		lineageTag: 7d414930-8a98-4807-9656-a07333cc19f0
+		summarizeBy: none
+		sourceColumn: calendar_month
+		sortByColumn: 'Month Sort'
+
+	/// Technical YYYYMM sort key.
+	column 'Month Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e8a80b5b-c622-435d-82c1-5311dfb57a5f
+		summarizeBy: none
+		sourceColumn: month_sort
+
+	partition Date = entity
+		mode: directLake
+		source
+			entityName: dim_date
+			schemaName: dbo
+			expressionSource: Episode1OneLake
+

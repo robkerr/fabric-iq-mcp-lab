@@ -1,0 +1,16 @@
+relationship 54e1925a-195b-5886-b836-d22883b2e274
+	fromColumn: Sales.'Posting Date Key'
+	toColumn: Date.'Sales Date'
+
+relationship 73b8eccc-5e8d-52c5-ac6a-fc0a810f374c
+	fromColumn: Sales.'Region Key'
+	toColumn: Region.'Region Key'
+
+relationship d1538b4e-d08b-5012-9d12-1592f80abd36
+	fromColumn: Sales.'Product Key'
+	toColumn: Product.'Product Key'
+
+relationship ae25aaeb-dd6f-5d6c-9bf0-cee7d4f31df5
+	fromColumn: Sales.'Channel Key'
+	toColumn: Channel.'Channel Key'
+

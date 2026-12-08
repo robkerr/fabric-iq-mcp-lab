@@ -1,0 +1,28 @@
+/// The commercial route through which a sale was posted.
+table Channel
+	lineageTag: f1d5ad3b-633f-4828-9752-4c7f0f4d8767
+
+	/// Technical channel relationship key.
+	column 'Channel Key'
+		dataType: int64
+		isHidden
+		isKey
+		formatString: 0
+		lineageTag: ebc3ba6a-88a1-4cf5-86cd-33ac8e06a29c
+		summarizeBy: none
+		sourceColumn: channel_key
+
+	/// Route to market: Online, Store, or Wholesale.
+	column 'Sales Channel'
+		dataType: string
+		lineageTag: 200a43b2-29aa-4be8-9db7-217476c4c0f4
+		summarizeBy: none
+		sourceColumn: sales_channel
+
+	partition Channel = entity
+		mode: directLake
+		source
+			entityName: dim_channel
+			schemaName: dbo
+			expressionSource: Episode1OneLake
+
