@@ -4,6 +4,9 @@ services:
   backend:
     build: ./backend
     env_file: .env
+    # Azure DNS responses can exceed the classic 512-byte UDP limit.
+    dns_opt:
+      - edns0
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:

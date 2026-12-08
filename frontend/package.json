@@ -1,7 +1,7 @@
 {
   "name": "fabric-iq-demo-frontend",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test tests/*.test.mjs" },
   "dependencies": {
     "next": "16.5.0",
     "react": "19.3.1",

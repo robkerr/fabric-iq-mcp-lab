@@ -1,0 +1,9 @@
+services:
+  backend:
+    build:
+      target: azure-cli
+    volumes:
+      - azure-cli-cache:/home/nobody/.azure
+
+volumes:
+  azure-cli-cache:

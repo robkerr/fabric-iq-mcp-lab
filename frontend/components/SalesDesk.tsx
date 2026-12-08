@@ -44,12 +44,12 @@ export function SalesDesk({ user, turns, onAsk, onStop, onClear, onSignOut, onOp
     <section className="desk">
       <header className="desk-head">
         <div>
-          <strong>Northwind Outfitters</strong>
-          <span>Sales Desk</span>
+          <strong>MCP Lab</strong>
+          <span>Chat App</span>
         </div>
         <div className="account">
           <span title={user.email}>{user.name}</span>
-          <button onClick={onOpenLab}>MCP Lab</button>
+          <button onClick={onOpenLab}>Fabric IQ</button>
           {turns.length > 0 && !busy && <button onClick={onClear}>Clear</button>}
           <button onClick={onSignOut}>Sign out</button>
         </div>

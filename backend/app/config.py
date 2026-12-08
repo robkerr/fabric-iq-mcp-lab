@@ -1,4 +1,5 @@
 from datetime import date
+from urllib.parse import urlsplit
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings
@@ -27,6 +28,22 @@ class Settings(BaseSettings):
     @classmethod
     def _blank_is_none(cls, value):
         return None if value == "" else value
+
+    @property
+    def llm_uses_entra(self) -> bool:
+        endpoint = urlsplit(self.llm_base_url)
+        return (
+            not self.llm_api_key
+            and endpoint.scheme == "https"
+            and endpoint.hostname is not None
+            and endpoint.hostname.endswith((".openai.azure.com", ".services.ai.azure.com"))
+            and endpoint.port in (None, 443)
+            and endpoint.username is None
+            and endpoint.password is None
+            and endpoint.path.rstrip("/") == "/openai/v1"
+            and not endpoint.query
+            and not endpoint.fragment
+        )
 
     @property
     def today(self) -> date:

@@ -1,4 +1,9 @@
 # Builds (if needed) and starts the Compose stack (Docker or Podman) in the background.
+param(
+    [switch]$AzureCli,
+    [switch]$AzureLogin
+)
+
 $ErrorActionPreference = 'Stop'
 
 # Check .env before building anything.
@@ -34,8 +39,8 @@ foreach ($name in 'LLM_BASE_URL', 'FABRIC_MCP_URL') {
 if ($config.LLM_BASE_URL -match '^https?://(localhost|127\.0\.0\.1)([:/]|$)') {
     $problems += 'LLM_BASE_URL: use host.docker.internal instead of localhost, which is the container itself.'
 }
-if ($config.LLM_BASE_URL -match '^https://[^/]+\.azure\.com([:/]|$)' -and $config.LLM_API_KEY -notmatch '^[^<]') {
-    $problems += 'LLM_API_KEY: enter the key for your Azure endpoint.'
+if ($config.LLM_API_KEY -match '^\s*<') {
+    $problems += 'LLM_API_KEY: enter a key, or leave it empty for Azure Entra authentication.'
 }
 if ($config.ContainsKey('LLM_MODEL') -and $config.LLM_MODEL -notmatch '^[^<]') {
     $problems += 'LLM_MODEL: enter the model or deployment name.'
@@ -65,7 +70,24 @@ if (-not $engine) {
 }
 Write-Host "Using $($engine.Source)"
 
-& $engine.Source compose -f "$PSScriptRoot/docker-compose.yml" up --build --detach
+$composeFiles = @('-f', "$PSScriptRoot/docker-compose.yml")
+if ($AzureCli -or $AzureLogin) {
+    $composeFiles += @('-f', "$PSScriptRoot/docker-compose.azure-cli.yml")
+}
+if ($AzureLogin) {
+    & $engine.Source compose @composeFiles build backend
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Failed to build the Azure CLI backend image.' -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
+    & $engine.Source compose @composeFiles run --rm --no-deps backend az login --use-device-code --allow-no-subscriptions --tenant $config.ENTRA_TENANT_ID --output none
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Azure sign-in failed. The stack was not started.' -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
+}
+
+& $engine.Source compose @composeFiles up --build --detach
 if ($LASTEXITCODE -ne 0) {
     Write-Host 'Failed to start the stack. Is Docker Desktop (or the Podman machine) running?' -ForegroundColor Red
     exit $LASTEXITCODE

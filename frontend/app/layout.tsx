@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Northwind Sales Desk",
+  title: "MCP Lab",
   description: "A business app whose agents read governed data through the Fabric IQ MCP server",
 };
 

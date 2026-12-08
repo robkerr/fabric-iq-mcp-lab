@@ -5,7 +5,8 @@ import type { Span, Table } from "./types";
 export type Workspace = { id: string; name: string };
 export type Item = { id: string; name: string; type: string; workspace: string };
 export type Catalog = { workspaces: Workspace[]; items: Item[] | null; defaultWorkspace: string; defaultModel: string };
-export type ModelTable = { Name: string; Columns: { Name: string; Type: string }[] | null };
+export type ModelColumn = { Name: string; Type: string };
+export type ModelTable = { Name: string; Columns: ModelColumn[] | null };
 export type Args = Record<string, unknown>;
 export type JsonSchema = {
   type?: string | string[];
@@ -20,16 +21,54 @@ export type CallResult = { isError: boolean; text: string; tables: Table[] };
 export type Scope = { tableName?: string; columnNames?: string[] };
 export type Match = { Table: string; Column: string; Value: string; Score: number };
 
-/** A compact outline, because the server cuts the full schema of a big model down to an overview. */
-export const OUTLINE_QUERY = "schema.Tables[].{Name: Name, Columns: Columns[].{Name: Name, Type: Type}}";
+export const TABLE_NAMES_QUERY = "schema.Tables[].Name";
 
 /** Query results arrive as a "--- Query 1: … ---" line followed by JSON. */
-export function parseOutline(text: string): ModelTable[] {
+function queryArray(text: string): unknown[] {
+  let value: unknown;
   try {
-    const tables = JSON.parse(text.replace(/^\s*---.*---\s*\n/, ""));
-    return Array.isArray(tables) ? tables.filter((t) => typeof t?.Name === "string") : [];
-  } catch {
-    return [];
+    value = JSON.parse(text.replace(/^\s*---.*---\s*\n/, ""));
+  } catch (error) {
+    throw new Error("Fabric returned an incomplete or invalid schema response.", { cause: error });
+  }
+  if (!Array.isArray(value)) throw new Error("Fabric did not return a schema list.");
+  return value;
+}
+
+export function parseTableNames(text: string): ModelTable[] {
+  return queryArray(text).map((name) => {
+    if (typeof name !== "string") throw new Error("Fabric returned an invalid table name.");
+    return { Name: name, Columns: null };
+  });
+}
+
+/** Only the selected table needs columns. Page them so wide tables cannot overflow the response. */
+export async function readColumns(
+  tableName: string,
+  query: (expression: string) => Promise<string>,
+): Promise<ModelColumn[]> {
+  const name = JSON.stringify(tableName).replaceAll("`", "\\`");
+  const columns: ModelColumn[] = [];
+  const pageSize = 50;
+  for (let offset = 0; ; offset += pageSize) {
+    const text = await query(
+      `schema.Tables[?Name == \`${name}\`].Columns[] | [${offset}:${offset + pageSize}].{Name: Name, Type: Type}`,
+    );
+    const page = queryArray(text).map((column) => {
+      if (
+        !column ||
+        typeof column !== "object" ||
+        !("Name" in column) ||
+        typeof column.Name !== "string" ||
+        !("Type" in column) ||
+        typeof column.Type !== "string"
+      ) {
+        throw new Error("Fabric returned an invalid column definition.");
+      }
+      return { Name: column.Name, Type: column.Type };
+    });
+    columns.push(...page);
+    if (page.length < pageSize) return columns;
   }
 }
 

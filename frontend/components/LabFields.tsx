@@ -19,13 +19,16 @@ type Props = {
   required: boolean;
   value: unknown;
   tables: ModelTable[];
+  columnsLoading: boolean;
   onChange: (value: unknown) => void;
 };
 
 /** An input for the common argument types. Anything else can be edited in the JSON. */
-export function ArgField({ name, schema, required, value, tables, onChange }: Props) {
+export function ArgField({ name, schema, required, value, tables, columnsLoading, onChange }: Props) {
   const label = required ? name : `${name} (optional)`;
-  if (name === "scope") return <ScopeField value={value} tables={tables} onChange={onChange} />;
+  if (name === "scope") {
+    return <ScopeField value={value} tables={tables} columnsLoading={columnsLoading} onChange={onChange} />;
+  }
   if (name === "daxQueries") return <DaxField value={value} tables={tables} onChange={onChange} />;
 
   if (isType(schema, "array")) {
@@ -117,15 +120,16 @@ function DaxField({ value, tables, onChange }: ModelProps) {
   );
 }
 
-function ScopeField({ value, tables, onChange }: ModelProps) {
+function ScopeField({ value, tables, columnsLoading, onChange }: ModelProps & Pick<Props, "columnsLoading">) {
   const scope: Scope = (Array.isArray(value) && value[0]) || {};
-  const columns = tables.find((t) => t.Name === scope.tableName)?.Columns ?? [];
+  const table = tables.find((t) => t.Name === scope.tableName);
+  const columns = table?.Columns ?? [];
   return (
     <div className="lab-scope">
       <Field label="Table (optional)">
         <select
           value={scope.tableName ?? ""}
-          disabled={!tables.length}
+          disabled={columnsLoading || !tables.length}
           onChange={(e) => onChange(e.target.value ? [{ tableName: e.target.value }] : undefined)}
         >
           <option value="">Whole model</option>
@@ -136,10 +140,19 @@ function ScopeField({ value, tables, onChange }: ModelProps) {
           ))}
         </select>
       </Field>
-      <Field label="Column (optional)">
+      <Field
+        label="Column (optional)"
+        hint={
+          columnsLoading
+            ? "Loading columns..."
+            : table?.Columns?.length === 0
+              ? "This table has no columns."
+              : undefined
+        }
+      >
         <select
           value={scope.columnNames?.[0] ?? ""}
-          disabled={!columns.length}
+          disabled={columnsLoading || !columns.length}
           onChange={(e) => {
             const column = e.target.value;
             onChange([{ tableName: scope.tableName, ...(column ? { columnNames: [column] } : {}) }]);

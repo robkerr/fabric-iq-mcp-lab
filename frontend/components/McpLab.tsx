@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@/lib/api";
 import {
   isType,
-  OUTLINE_QUERY,
+  TABLE_NAMES_QUERY,
   parseArgs,
-  parseOutline,
+  parseTableNames,
+  readColumns,
   toolDocs,
   type Args,
   type CallResult,
@@ -38,6 +39,9 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [tools, setTools] = useState<Tool[]>([]);
   const [tables, setTables] = useState<ModelTable[]>([]);
+  const [tableError, setTableError] = useState<string | null>(null);
+  const [columnError, setColumnError] = useState<{ table: string; message: string } | null>(null);
+  const [columnsLoading, setColumnsLoading] = useState(false);
   const [workspace, setWorkspace] = useState("");
   const [model, setModel] = useState("");
   const [report, setReport] = useState("");
@@ -46,8 +50,9 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
   const [drafts, setDrafts] = useState<Record<string, string>>({}); // each tool's arguments, as JSON text
   const [latest, setLatest] = useState<Record<string, number>>({}); // each tab's most recent turn
   const started = useRef(false);
+  const schemaVersion = useRef(0);
 
-  const busy = turns.some((t) => t.running);
+  const busy = columnsLoading || turns.some((t) => t.running);
   const models = items.filter((i) => i.type === "SemanticModel");
   const reports = items.filter((i) => i.type === "Report");
   const tool = tools.find((t) => t.name === tab);
@@ -96,8 +101,12 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
   }
 
   async function pickModel(id: string, name = id) {
+    const version = ++schemaVersion.current;
     setModel(id);
     setTables([]);
+    setTableError(null);
+    setColumnError(null);
+    setColumnsLoading(false);
     patchAll((a) => {
       const next = { ...a };
       if ("artifactId" in a) next.artifactId = id;
@@ -108,12 +117,56 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
       return next;
     });
     if (!id) return;
-    const done = await run(`Read the tables in ${name}`, "/api/lab/call", {
+    try {
+      const text = await querySchema(id, `Read the tables in ${name}`, TABLE_NAMES_QUERY);
+      const found = parseTableNames(text);
+      if (schemaVersion.current === version) setTables(found);
+    } catch (error) {
+      if (schemaVersion.current === version) {
+        setTableError(error instanceof Error ? error.message : String(error));
+      }
+    }
+  }
+
+  async function querySchema(id: string, label: string, query: string): Promise<string> {
+    const done = await run(label, "/api/lab/call", {
       tool: "GetSemanticModelSchema",
-      arguments: { artifactId: id, queries: [OUTLINE_QUERY] },
+      arguments: { artifactId: id, queries: [query] },
     });
     const result = done.result as CallResult | undefined;
-    setTables(result && !result.isError ? parseOutline(result.text) : []);
+    if (done.error) throw new Error(done.error);
+    if (!result || result.isError) throw new Error(result?.text || "Fabric did not return a schema response.");
+    return result.text;
+  }
+
+  async function loadTableColumns(table: string) {
+    setColumnError(null);
+    if (columnsLoading || !model || !tables.some((t) => t.Name === table && t.Columns === null)) return;
+    const version = schemaVersion.current;
+    setColumnsLoading(true);
+    try {
+      const columns = await readColumns(table, (query) =>
+        querySchema(model, `Read the columns in ${table}`, query),
+      );
+      if (schemaVersion.current === version) {
+        setTables((all) => all.map((t) => (t.Name === table ? { ...t, Columns: columns } : t)));
+      }
+    } catch (error) {
+      if (schemaVersion.current === version) {
+        setColumnError({ table, message: error instanceof Error ? error.message : String(error) });
+      }
+    } finally {
+      if (schemaVersion.current === version) setColumnsLoading(false);
+    }
+  }
+
+  function loadScopeColumns(value: unknown) {
+    const scope: unknown = Array.isArray(value) ? value[0] : undefined;
+    const table =
+      scope && typeof scope === "object" && "tableName" in scope && typeof scope.tableName === "string"
+        ? scope.tableName
+        : "";
+    void loadTableColumns(table);
   }
 
   function pickReport(id: string) {
@@ -156,12 +209,12 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
       <section className="desk">
         <header className="desk-head">
           <div>
-            <strong>Fabric IQ</strong>
-            <span>MCP Lab</span>
+            <strong>MCP Lab</strong>
+            <span>Fabric IQ</span>
           </div>
           <div className="account">
             <span title={user.email}>{user.name}</span>
-            <button onClick={onOpenDesk}>Sales Desk</button>
+            <button onClick={onOpenDesk}>Chat App</button>
             {turns.length > 0 && !busy && <button onClick={clear}>Clear</button>}
             <button onClick={onSignOut}>Sign out</button>
           </div>
@@ -198,6 +251,22 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
             <p className="notice">
               Fabric’s REST API refused to list workspaces, so these come from DiscoverArtifacts, which returns at most
               50 items. For the full list, grant the Entra app <b>Workspace.Read.All</b> and sign in again.
+            </p>
+          )}
+          {tableError && (
+            <p className="notice" role="alert">
+              Could not load table names. {tableError}{" "}
+              <button disabled={busy} onClick={() => pickModel(model, models.find((m) => m.id === model)?.name)}>
+                Try again
+              </button>
+            </p>
+          )}
+          {columnError && (
+            <p className="notice" role="alert">
+              Could not load columns for {columnError.table}. {columnError.message}{" "}
+              <button disabled={busy} onClick={() => loadTableColumns(columnError.table)}>
+                Try again
+              </button>
             </p>
           )}
 
@@ -243,10 +312,12 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
                       required={tool.inputSchema.required?.includes(name) ?? false}
                       value={args[name]}
                       tables={tables}
+                      columnsLoading={columnsLoading}
                       onChange={(value) => {
                         const next = { ...args, [name]: value };
                         if (value === undefined) delete next[name];
                         setArgs(tool.name, next);
+                        if (name === "scope") loadScopeColumns(value);
                       }}
                     />
                   ))}
@@ -257,7 +328,12 @@ export function McpLab({ user, onOpenDesk, onSignOut }: Props) {
                       rows={10}
                       spellCheck={false}
                       value={draft}
-                      onChange={(e) => setDrafts((all) => ({ ...all, [tool.name]: e.target.value }))}
+                      onChange={(e) => {
+                        const text = e.target.value;
+                        setDrafts((all) => ({ ...all, [tool.name]: text }));
+                        const next = parseArgs(text);
+                        if (next && tool.inputSchema.properties?.scope) loadScopeColumns(next.scope);
+                      }}
                     />
                   </Field>
                 </details>

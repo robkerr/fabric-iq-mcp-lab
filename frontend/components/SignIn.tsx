@@ -6,8 +6,8 @@ export function SignIn({ user, offline }: { user: User | null | undefined; offli
     <section className="desk">
       <header className="desk-head">
         <div>
-          <strong>Fabric IQ</strong>
-          <span>MCP Lab</span>
+          <strong>MCP Lab</strong>
+          <span>Fabric IQ</span>
         </div>
       </header>
       <div className="desk-body">

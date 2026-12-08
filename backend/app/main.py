@@ -1,5 +1,6 @@
 """HTTP host for the agents: sign-in, the streaming chat endpoint and the MCP Lab."""
 
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI
@@ -7,13 +8,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .agents.context import RunContext
+from .agents.llm import close_chat_client
 from .agents.orchestrator import run_turn
 from .auth import User, current_user, router
 from .config import settings
 from .lab import router as lab_router
 from .streaming import stream
 
-app = FastAPI(title="Fabric IQ demo")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        yield
+    finally:
+        await close_chat_client()
+
+
+app = FastAPI(title="Fabric IQ demo", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],

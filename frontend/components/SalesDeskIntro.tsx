@@ -26,21 +26,21 @@ const ROWS = [
   },
 ];
 
-/** Tells developers why this screen exists alongside the MCP Lab's Ask tab. */
+/** Tells developers why this screen exists alongside the Fabric IQ screen's Ask tab. */
 export function SalesDeskIntro() {
   return (
     <section className="intro">
       <h2>For developers: why this screen exists</h2>
       <p>
-        Sales Desk is an example of a finished business app built on the Fabric IQ MCP server. The MCP Lab is for
+        Chat App is an example of a finished business app built on the Fabric IQ MCP server. The Fabric IQ screen is for
         testing the server itself. Its Ask tab also answers questions with an LLM agent, but works differently:
       </p>
       <table>
         <thead>
           <tr>
             <td />
-            <th scope="col">Sales Desk</th>
-            <th scope="col">MCP Lab: Ask tab</th>
+            <th scope="col">Chat App</th>
+            <th scope="col">Fabric IQ: Ask tab</th>
           </tr>
         </thead>
         <tbody>
