@@ -61,7 +61,7 @@ If the model rejects `reasoning_effort` or `temperature`, leave those settings e
 For example:
 
 ```dotenv
-LLM_BASE_URL=https://foundry-finance-iq-demo.services.ai.azure.com/openai/v1
+LLM_BASE_URL=https://<resource>.services.ai.azure.com/openai/v1
 LLM_MODEL=gpt-4.1
 LLM_API_KEY=
 LLM_REASONING_EFFORT=
