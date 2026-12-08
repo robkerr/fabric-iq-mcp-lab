@@ -11,8 +11,12 @@ Next.js  ──SSE──>  FastAPI  ──>  Orchestrator agent  ──>  Sales 
 ## Run it
 
 1. Copy `.env.example` to `.env` and fill in the Entra IDs.
-2. `docker compose up --build -d`
+2. Run `./Start-Stack.ps1`. It checks `.env`, then starts the stack with Docker, or with Podman if Docker isn't
+   installed. `./Stop-Stack.ps1` stops it.
 3. Open http://localhost:3000 (use `localhost`, not `127.0.0.1`, or the session cookie won't match).
+
+Podman also needs a Compose provider (`winget install Docker.DockerCompose`) and a running machine
+(`podman machine start`).
 
 Sign-ins live in the backend's memory, so restarting the backend signs everyone out.
 
@@ -37,7 +41,7 @@ Workspaces are listed with the Fabric REST API, because the MCP server has no to
 
 ## Change the LLM
 
-Set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`, then run `docker compose up -d`.
+Set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`, then run `./Start-Stack.ps1` again.
 Azure OpenAI / Foundry works through its `/openai/v1` endpoint. If the model rejects
 `reasoning_effort` or `temperature`, leave those settings empty.
 
