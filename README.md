@@ -8,6 +8,10 @@ Next.js  ──SSE──>  FastAPI  ──>  Orchestrator agent  ──>  Sales 
                                         └──────── OpenAI-compatible LLM ────────┘
 ```
 
+![MCP Lab agentic view](screen_shots/mcp_lab_screen_agentic.png)
+
+![MCP Lab tools view](screen_shots/mcp_lab_screen_tools.png)
+
 ## Run it
 
 1. Copy `.env.example` to `.env` and fill in the Entra IDs.
